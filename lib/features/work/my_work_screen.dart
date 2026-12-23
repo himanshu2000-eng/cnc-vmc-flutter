@@ -256,6 +256,9 @@ class _MyWorkScreenState extends State<MyWorkScreen> {
   @override
   Widget build(BuildContext context) {
     final activeSession = widget.profile?.activeSession;
+    final canStart = widget.profile?.hasPermission('cnc.session.start') ?? false;
+    final canStop = (widget.profile?.hasPermission('cnc.session.stop_own') ?? false) ||
+        (widget.profile?.hasPermission('cnc.session.force_stop') ?? false);
     final visibleJobs = _filter == 'active'
         ? widget.jobs.where((j) => j.canStart).toList()
         : widget.jobs;
@@ -417,14 +420,14 @@ class _MyWorkScreenState extends State<MyWorkScreen> {
                           ),
                         ],
                         const SizedBox(height: 12),
-                        if (isThisRunning)
+                        if (isThisRunning && canStop)
                           FilledButton.icon(
                             style: FilledButton.styleFrom(backgroundColor: NexoraColors.danger),
                             onPressed: widget.busy ? null : () => _openStopSheet(activeSession!),
                             icon: const Icon(Icons.stop_rounded),
                             label: const Text('Stop This Job'),
                           )
-                        else if (job.canStart)
+                        else if (job.canStart && canStart)
                           FilledButton.icon(
                             onPressed: (widget.busy || activeSession != null) ? null : () => _openStartSheet(job),
                             icon: const Icon(Icons.play_arrow_rounded),

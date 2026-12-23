@@ -55,6 +55,7 @@ class OperatorProfile {
     required this.pendingJobCount,
     this.activeSession,
     this.breakReasons = defaultBreakReasons,
+    this.effectivePermissions = const {},
   });
 
   final int userId;
@@ -68,12 +69,16 @@ class OperatorProfile {
   final int pendingJobCount;
   final CncWorkSession? activeSession;
   final List<String> breakReasons;
+  final Set<String> effectivePermissions;
+
+  bool hasPermission(String key) => effectivePermissions.contains(key);
 
   factory OperatorProfile.fromJson(Map<String, dynamic> json) {
     final rawReasons = json['break_reasons'] as List<dynamic>?;
     final parsedReasons = rawReasons != null && rawReasons.isNotEmpty
         ? rawReasons.map((e) => e.toString()).toList()
         : defaultBreakReasons;
+    final rawPerms = json['effective_permissions'] as List<dynamic>? ?? const [];
     return OperatorProfile(
       userId: (json['user_id'] ?? 0) as int,
       userName: (json['user_name'] ?? '').toString(),
@@ -88,6 +93,7 @@ class OperatorProfile {
           ? CncWorkSession.fromJson(json['active_session'] as Map<String, dynamic>)
           : null,
       breakReasons: parsedReasons,
+      effectivePermissions: rawPerms.map((e) => e.toString()).toSet(),
     );
   }
 }

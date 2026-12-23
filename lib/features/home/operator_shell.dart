@@ -45,20 +45,28 @@ class _OperatorShellState extends State<OperatorShell> {
       _error = null;
     });
     try {
+      final profile = await widget.repository.fetchMe();
       final results = await Future.wait([
-        widget.repository.fetchMe(),
-        widget.repository.fetchMachines(),
-        widget.repository.fetchJobs(),
-        widget.repository.fetchSessions(limit: 40),
-        widget.repository.fetchBreaks(limit: 40),
+        profile.hasPermission('cnc.machine.view')
+            ? widget.repository.fetchMachines()
+            : Future.value(<CncMachine>[]),
+        profile.hasPermission('cnc.job.view')
+            ? widget.repository.fetchJobs()
+            : Future.value(<CncJob>[]),
+        profile.hasPermission('cnc.session.view')
+            ? widget.repository.fetchSessions(limit: 40)
+            : Future.value(<CncWorkSession>[]),
+        profile.hasPermission('cnc.break.view')
+            ? widget.repository.fetchBreaks(limit: 40)
+            : Future.value(<CncJobBreak>[]),
       ]);
       if (!mounted) return;
       setState(() {
-        _profile = results[0] as OperatorProfile;
-        _machines = results[1] as List<CncMachine>;
-        _jobs = results[2] as List<CncJob>;
-        _sessions = results[3] as List<CncWorkSession>;
-        _breaks = results[4] as List<CncJobBreak>;
+        _profile = profile;
+        _machines = results[0] as List<CncMachine>;
+        _jobs = results[1] as List<CncJob>;
+        _sessions = results[2] as List<CncWorkSession>;
+        _breaks = results[3] as List<CncJobBreak>;
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -122,6 +130,9 @@ class _OperatorShellState extends State<OperatorShell> {
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (e.statusCode == 403) {
+        await _loadAll();
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -129,7 +140,15 @@ class _OperatorShellState extends State<OperatorShell> {
 
   Future<void> _logout() async {
     await widget.repository.logout();
-    if (mounted) widget.onSignedOut();
+    if (!mounted) return;
+    setState(() {
+      _profile = null;
+      _machines = const [];
+      _jobs = const [];
+      _sessions = const [];
+      _breaks = const [];
+    });
+    widget.onSignedOut();
   }
 
   @override

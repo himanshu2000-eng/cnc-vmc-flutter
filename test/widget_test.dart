@@ -37,6 +37,24 @@ void main() {
     expect(job.canStart, isTrue);
   });
 
+  test('OperatorProfile parses effective RBAC permissions', () {
+    final profile = OperatorProfile.fromJson({
+      'user_id': 10,
+      'user_name': 'Rajesh',
+      'email': 'rajesh@demo-apex.local',
+      'role_name': 'User',
+      'industry_id': 1,
+      'industry_name': 'Apex CNC',
+      'is_manager': false,
+      'assigned_machine_count': 2,
+      'pending_job_count': 3,
+      'effective_permissions': ['cnc.job.view', 'cnc.session.start', 'cnc.session.stop_own'],
+    });
+    expect(profile.hasPermission('cnc.session.start'), isTrue);
+    expect(profile.hasPermission('cnc.machine.create'), isFalse);
+    expect(profile.hasPermission('cnc.permission.manage'), isFalse);
+  });
+
   testWidgets('LoginScreen renders Nexora Operator form', (tester) async {
     final repo = CncRepository(
       client: ApiClient(baseUrl: 'http://127.0.0.1:8001'),
